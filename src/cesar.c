@@ -1,8 +1,10 @@
+
 #include "cesar.h"
 #include "validacoes.h"
 
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 
 void cesar_aplicar(char texto[], int desloc, int decifrar) {
     int i;
@@ -64,6 +66,11 @@ int comando_cesar(const char *args) {
         (strcmp(modo, "-t") != 0 && strcmp(modo, "-f") != 0)) {
         printf("Erro: use cifrar/decifrar e -t (texto) ou -f (arquivo).\n");
         return 1;
+    }
+
+    tam = (int)strlen(resto);
+    while (tam > 0 && isspace((unsigned char)resto[tam - 1])) {
+        resto[--tam] = '\0';
     }
 
     espaco = strrchr(resto, ' ');

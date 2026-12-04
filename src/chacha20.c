@@ -1,5 +1,6 @@
 #include "chacha20.h"
 #include "validacoes.h"
+#include "arquivos.h"
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
@@ -205,7 +206,7 @@ static int chacha20_arquivo(const char *nome, int decifrar,
     snprintf(nome_saida, sizeof nome_saida, "%s%s", nome,
              decifrar ? ".decifrado" : ".cifrado");
 
-    FILE *saida = fopen(nome_saida, "wbx");
+    FILE *saida = abrir_arquivo_exclusivo(nome_saida, 1);
 
     if (!saida) {
         fclose(entrada);

@@ -14,22 +14,22 @@ A arquitetura foi organizada em módulos com responsabilidades específicas, per
 
 ## Funcionalidades
 
-| Comando | Descrição | Situação |
-|---|---|---|
-| `ajuda` | Lista os comandos disponíveis | Implementado |
-| `ajuda <comando>` | Exibe instruções de utilização | Atualização A2 em andamento |
-| `sair` | Encerra o terminal | Implementado |
-| `ec <texto>` | Exibe um texto na tela | Implementado |
-| `criar <arquivo> <texto>` | Cria um arquivo sem sobrescrever arquivos existentes | Implementado |
-| `cat <arquivo>` | Exibe o conteúdo de um arquivo | Implementado |
-| `cesar cifrar` | Cifra textos ou arquivos | Implementado |
-| `cesar decifrar` | Decifra textos ou arquivos | Implementado |
-| `chacha20 cifrar` | Cifra textos ou arquivos utilizando ChaCha20 | Implementado |
-| `chacha20 decifrar` | Decifra textos ou arquivos utilizando ChaCha20 | Implementado |
-| `registrar` | Realiza o cadastro de usuários | Em desenvolvimento |
-| `login` | Realiza a autenticação de usuários | Em desenvolvimento |
-| `logout` | Encerra a sessão do usuário | Em desenvolvimento |
-| `quem-sou` | Identifica o usuário autenticado | Em desenvolvimento |
+| Comando | Descrição |
+|---|---|
+| `ajuda` | Lista os comandos disponíveis |
+| `ajuda <comando>` | Exibe instruções de utilização |
+| `sair` | Encerra o terminal |
+| `ec <texto>` | Exibe um texto na tela |
+| `criar <arquivo> <texto>` | Cria um arquivo sem sobrescrever arquivos existentes |
+| `cat <arquivo>` | Exibe o conteúdo de um arquivo |
+| `cesar cifrar` | Cifra textos ou arquivos |
+| `cesar decifrar` | Decifra textos ou arquivos |
+| `chacha20 cifrar` | Cifra textos ou arquivos utilizando ChaCha20 |
+| `chacha20 decifrar` | Decifra textos ou arquivos utilizando ChaCha20 |
+| `registrar <usuario> <senha>` | Cadastra um novo usuário |
+| `login <usuario> <senha>` | Realiza a autenticação do usuário |
+| `logout` | Encerra a sessão do usuário |
+| `quem-sou` | Identifica o usuário autenticado |
 
 ## Criptografia
 
@@ -59,7 +59,7 @@ Parâmetros:
 - Chave: 64 caracteres hexadecimais.
 - Nonce: 24 caracteres hexadecimais.
 - Contador inicial: 1.
-- Limite de texto: 400 bytes.
+- Limite de texto em claro: 400 bytes.
 - Limite de arquivo: 10 MiB.
 
 Sintaxe:
@@ -73,7 +73,31 @@ chacha20 decifrar -f <chave_hex> <nonce_hex> <arquivo>
 
 O modo texto apresenta o conteúdo cifrado em hexadecimal. O modo arquivo realiza o processamento dos dados em blocos binários.
 
-A implementação também apresenta um aviso sobre a importância de não reutilizar um nonce com a mesma chave em diferentes operações de cifragem.
+A implementação apresenta um aviso sobre a importância de não reutilizar um nonce com a mesma chave em diferentes operações de cifragem.
+
+## Autenticação e gerenciamento de sessões
+
+O terminal permite cadastrar usuários, verificar credenciais, iniciar e encerrar sessões e identificar o usuário autenticado.
+
+O módulo de autenticação utiliza as funções de persistência do módulo de arquivos, permitindo manter os cadastros disponíveis após o encerramento do terminal.
+
+Exemplos com credenciais fictícias:
+
+```text
+registrar demo teste123
+login demo teste123
+quem-sou
+logout
+```
+
+A implementação inclui:
+
+- Validação de nomes de usuário e senhas.
+- Verificação de usuários duplicados.
+- Tratamento de credenciais incorretas.
+- Transformação das senhas antes do armazenamento.
+- Controle de sessões.
+- Rejeição de argumentos inválidos.
 
 ## Arquitetura
 
@@ -91,6 +115,8 @@ terminal-c-PI2/
 │   ├── cesar.h
 │   ├── chacha20.c
 │   ├── chacha20.h
+│   ├── autenticacao.c
+│   ├── autenticacao.h
 │   ├── validacoes.c
 │   └── validacoes.h
 ├── .gitignore
@@ -103,9 +129,10 @@ terminal-c-PI2/
 |---|---|
 | `main.c` | Leitura, interpretação e direcionamento dos comandos |
 | `comandos.c` | Comandos de ajuda e exibição de texto |
-| `arquivos.c` | Criação, leitura e persistência de dados de usuários |
+| `arquivos.c` | Manipulação de arquivos e persistência dos dados de usuários |
 | `cesar.c` | Implementação da cifra de César |
 | `chacha20.c` | Implementação da cifra ChaCha20 |
+| `autenticacao.c` | Cadastro, autenticação e gerenciamento de sessões |
 | `validacoes.c` | Validação de entradas e parâmetros compartilhados |
 
 Os arquivos `.h` definem as interfaces entre os módulos, enquanto os arquivos `.c` contêm suas respectivas implementações.
@@ -134,6 +161,7 @@ Entre as medidas implementadas estão:
 - Validação dos parâmetros dos comandos.
 - Verificação dos limites de deslocamento da cifra de César.
 - Validação do tamanho e formato das chaves e nonces de ChaCha20.
+- Validação das credenciais de usuários.
 - Tratamento de comandos e argumentos inválidos.
 
 ### Prevenção de Buffer Overflow
@@ -151,11 +179,17 @@ As operações de arquivos incluem medidas destinadas a reduzir riscos de manipu
 
 - Restrições aos nomes de arquivos permitidos.
 - Rejeição de caminhos absolutos e tentativas de navegação para diretórios superiores.
-- Restrição de acesso direto ao arquivo de credenciais pelos comandos de arquivos e criptografia.
+- Restrição de acesso direto ao arquivo de credenciais.
 - Proteção contra sobrescrita de arquivos existentes no comando `criar` e nas operações de ChaCha20.
 - Tratamento de erros de leitura, gravação e criação de arquivos.
 
 A criação exclusiva de arquivos possui implementação compatível com Windows e Linux.
+
+### Autenticação e proteção de credenciais
+
+O módulo de autenticação verifica as informações fornecidas pelo usuário e realiza a transformação das senhas antes de armazená-las.
+
+Também são adotadas medidas de controle de sessões, validação de credenciais e prevenção de cadastros duplicados.
 
 ### Proteção de informações sensíveis
 
@@ -167,13 +201,13 @@ O arquivo `.gitignore` foi configurado para evitar o versionamento acidental de:
 - Determinados arquivos de testes.
 - Arquivos de configuração e dados sensíveis.
 
-O grupo utiliza dados fictícios e vetores públicos de teste nas demonstrações das cifras.
+Os testes utilizam dados fictícios e vetores públicos.
 
 ### Evolução das medidas de segurança
 
 As práticas de segurança estão sendo aplicadas progressivamente ao projeto.
 
-A revisão geral dos módulos, a padronização das validações e os testes de autenticação fazem parte das atividades de desenvolvimento e validação da etapa A2.
+O grupo busca ampliar e padronizar as validações, o tratamento de erros e as medidas de proteção entre os diferentes módulos.
 
 ## Compilação e execução
 
@@ -214,38 +248,42 @@ gcc -std=c11 -Wall -Wextra -Wpedantic -Werror src/*.c -o terminal
 
 O desenvolvimento inclui testes funcionais, testes de integração e testes com entradas inválidas.
 
-A compilação utiliza as opções `-Wall`, `-Wextra`, `-Wpedantic` e `-Werror`, buscando identificar problemas durante o desenvolvimento.
+Foram realizadas verificações de compilação, funcionamento dos comandos, manipulação de arquivos, criptografia, autenticação e gerenciamento de sessões.
 
 ### Verificações realizadas
 
 | Teste | Resultado |
 |---|---|
-| Compilação dos módulos integrados | Aprovado |
-| Interpretação dos comandos | Aprovado |
+| Compilação dos módulos integrados em Linux | Aprovado |
+| Interpretação dos comandos | Aprovado nos casos testados |
 | Tratamento de entradas excessivamente longas | Aprovado |
 | Criação e leitura de arquivos | Aprovado |
 | Proteção contra sobrescrita no comando criar | Aprovado |
 | Rejeição de caminhos inválidos | Aprovado |
-| Restrição de acesso direto ao arquivo de credenciais | Aprovado |
+| Restrição de acesso direto ao arquivo de credenciais | Aprovado nos casos testados |
 | Cifragem e decifragem com César | Aprovado nos casos testados |
 | Cifragem e decifragem com ChaCha20 | Aprovado |
 | Vetores de referência da RFC 8439 | Aprovado |
-| Compatibilidade das operações testadas com Windows e Linux | Aprovado |
+| Operações de arquivos em Windows e Linux | Aprovado nos casos testados |
+| Cadastro e autenticação de usuários | Aprovado em testes locais |
+| Gerenciamento de sessões | Aprovado em testes locais |
+| Comandos de ajuda da A2 | Aprovado em testes locais |
 | Verificação das regras relevantes do `.gitignore` | Aprovado |
+| Validação final de todos os módulos em Windows | Pendente |
 
-Os testes de autenticação, gerenciamento de sessões e integração completa das funcionalidades da A2 serão concluídos após a integração dos módulos restantes.
+A revisão geral das validações e os testes adicionais fazem parte da evolução do projeto.
 
 ## Desenvolvimento colaborativo
 
 O projeto é desenvolvido por uma equipe de cinco integrantes, com responsabilidades distribuídas entre os diferentes módulos.
 
-| Integrante | Contribuições e responsabilidades |
+| Integrante | Contribuições |
 |---|---|
-| Marco Antonio Moura Leite Longo | Arquitetura do terminal, interpretador de comandos, integração dos módulos, documentação, revisão de segurança e adaptação da implementação ChaCha20 |
-| Rayan Cabral | Implementação da cifra de César e da estrutura original de ChaCha20, além da responsabilidade pelo relatório |
-| Vinícius Teixeira | Implementação dos comandos criar e cat, manipulação de arquivos e persistência dos dados de usuários |
-| Gabriel (Bielxtzppha) | Implementação das validações iniciais e desenvolvimento da autenticação, verificação de credenciais e gerenciamento de usuários |
-| Vinícius (Spasmo77) | Implementação dos comandos ajuda e ec, atualização das instruções de utilização e testes de integração |
+| Marco Antonio Moura Leite Longo | Desenvolvimento do interpretador, integração dos módulos, documentação e adaptação da cifra ChaCha20 |
+| Rayan Cabral | Implementação da cifra de César e da estrutura original de ChaCha20 |
+| Vinícius Teixeira | Manipulação de arquivos, comandos criar e cat e persistência de usuários |
+| Gabriel da Silva Pinheiro | Validações de entrada, cadastro, autenticação e gerenciamento de sessões |
+| Vinícius Silva Dias | Comandos de ajuda e exibição de texto, atualização das instruções de utilização e apoio aos testes de integração |
 
 O grupo utiliza **Git e GitHub** para controle de versão.
 
@@ -255,26 +293,27 @@ Essa abordagem permite acompanhar as contribuições individuais, revisar altera
 
 ## Estado do desenvolvimento
 
-A etapa A2 encontra-se em fase de integração e validação do Minimum Viable Product (MVP).
+A etapa A2 contempla a implementação e integração das funcionalidades previstas para o Minimum Viable Product (MVP).
 
 ### Funcionalidades integradas
 
 - Interpretador de comandos.
-- Comandos básicos do terminal.
+- Comandos gerais do terminal.
 - Manipulação de arquivos.
 - Cifra de César.
 - Cifra ChaCha20.
-- Funções de persistência de usuários.
+- Cadastro e autenticação de usuários.
+- Gerenciamento de sessões.
+- Persistência dos dados de usuários.
 - Validações e medidas iniciais de segurança.
 
 ### Próximos passos
 
-- Concluir a integração da autenticação e do gerenciamento de sessões.
-- Atualizar o comando ajuda com as funcionalidades da A2.
-- Realizar testes de integração de todos os módulos.
-- Revisar e padronizar as validações e o tratamento de erros.
-- Ampliar as medidas de segurança da aplicação.
-- Consolidar a documentação e o relatório do projeto.
+- Ampliar os testes de integração.
+- Realizar uma revisão geral dos módulos.
+- Padronizar as validações e o tratamento de erros.
+- Identificar e corrigir possíveis vulnerabilidades.
+- Refinar a organização, qualidade e segurança do código.
 
 ## Limitações
 
@@ -282,9 +321,11 @@ Este projeto possui finalidade acadêmica e educacional.
 
 A cifra de César não oferece segurança criptográfica adequada para aplicações reais.
 
-A implementação de ChaCha20 não inclui um mecanismo de autenticação de mensagens, como Poly1305. Portanto, não garante a integridade ou autenticidade dos dados cifrados.
+A implementação de ChaCha20 não inclui um mecanismo de autenticação de mensagens, como Poly1305, e não garante a integridade ou autenticidade dos dados cifrados.
 
-A aplicação também não constitui um ambiente isolado de execução ou um sistema de segurança completo.
+A proteção de senhas utiliza um mecanismo simplificado, que não substitui algoritmos específicos para armazenamento seguro de credenciais.
+
+O controle de sessão e as validações implementadas não constituem, por si só, um sistema de autorização ou isolamento completo.
 
 ## Referências
 

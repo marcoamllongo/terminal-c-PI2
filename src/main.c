@@ -5,6 +5,7 @@
 #include "arquivos.h"
 #include "cesar.h"
 #include "chacha20.h"
+#include "autenticacao.h"
 
 int main(void)
 {
@@ -90,6 +91,22 @@ int main(void)
         else if (strcmp(nome, "chacha20") == 0)
         {
             comando_chacha20(args);
+        }
+        else if (strcmp(nome, "registrar") == 0)
+        {
+            comando_registrar(args);
+        }
+        else if (strcmp(nome, "login") == 0)
+        {
+            comando_login(args);
+        }
+        else if (strcmp(nome, "logout") == 0)
+        {
+            comando_logout(args);
+        }
+        else if (strcmp(nome, "quem-sou") == 0)
+        {
+            comando_quem_sou(args);
         }
         else
         {

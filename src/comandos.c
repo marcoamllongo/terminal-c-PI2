@@ -16,16 +16,19 @@ static const Comando comandos[] = {
     {"sair", "Encerra o programa.",
      "sair", "sair"},
     {"ec", "Exibe um texto na tela.",
-     "ec <texto>", "ec ola mundo"},
+     "ec <texto> (aspas duplas opcionais)", "ec ola mundo"},
     {"criar", "Cria um arquivo com o texto informado.",
-     "criar <arquivo> <texto>", "criar msg.txt ola"},
+     "criar <arquivo> <texto>\n"
+     "Nao sobrescreve arquivos existentes.", "criar msg.txt ola"},
     {"cat", "Mostra o conteudo de um arquivo.",
      "cat <arquivo>", "cat msg.txt"},
     {"cesar", "Cifra ou decifra texto ou arquivo com a cifra de Cesar.",
      "cesar cifrar -t <texto> <deslocamento>\n"
      "cesar cifrar -f <arquivo> <deslocamento>\n"
      "cesar decifrar -t <texto> <deslocamento>\n"
-     "cesar decifrar -f <arquivo> <deslocamento>",
+     "cesar decifrar -f <arquivo> <deslocamento>\n"
+     "Deslocamento: de 0 a 25.\n"
+     "Nomes: ate 81 caracteres para cifrar e 89 para decifrar.",
      "cesar cifrar -t ABC 3  -> DEF\n"
      "cesar decifrar -t DEF 3  -> ABC"},
     {"chacha20", "Cifra ou decifra texto ou arquivo com a cifra ChaCha20.",
@@ -34,53 +37,50 @@ static const Comando comandos[] = {
      "chacha20 decifrar -t <chave_hex> <nonce_hex> <hexadecimal>\n"
      "chacha20 decifrar -f <chave_hex> <nonce_hex> <arquivo>\n"
      "Chave: 64 caracteres hexadecimais. Nonce: 24 caracteres hexadecimais.\n"
-     "Com -f, a saida e gravada em <arquivo>.cifrado ou <arquivo>.decifrado.",
+     "Com -f, a saida e gravada em <arquivo>.cifrado ou <arquivo>.decifrado.\n"
+     "Nomes: ate 81 caracteres para cifrar e 89 para decifrar.\n"
+     "Limites: 400 bytes de texto, 800 caracteres hexadecimais e 10 MiB por arquivo.\n"
+     "Nao reutilize o nonce com a mesma chave em outra cifragem.",
      "chacha20 cifrar -t 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef 0123456789abcdef01234567 ola\n"
      "chacha20 decifrar -t 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef 0123456789abcdef01234567 7bd71f"},
     {"registrar", "Cadastra um novo usuario.",
-     "registrar <usuario> <senha>\n"
+     "registrar <usuario>\n"
      "Usuario: 3 a 30 caracteres (letras, numeros ou _).\n"
-     "Senha: 4 a 64 caracteres, sem espacos ou ponto e virgula.",
-     "registrar demo teste123"},
+     "Senha: 4 a 64 caracteres, sem espacos, ponto e virgula ou caracteres de controle.\n"
+     "O cadastro solicita a senha duas vezes.",
+     "registrar demo"},
     {"login", "Autentica um usuario e inicia uma sessao.",
-     "login <usuario> <senha>", "login demo teste123"},
+     "login <usuario>\n"
+     "A senha sera solicitada.\n"
+     "Nao e possivel entrar com outra sessao ativa: use logout antes.",
+     "login demo"},
     {"logout", "Encerra a sessao do usuario autenticado.",
-     "logout", "logout"},
+     "logout\n"
+     "Nao aceita argumentos.", "logout"},
     {"quem-sou", "Mostra o usuario autenticado na sessao atual.",
-     "quem-sou", "quem-sou"}
+     "quem-sou\n"
+     "Nao aceita argumentos.", "quem-sou"}
 };
 
 static const size_t quantidade_comandos = sizeof(comandos) / sizeof(comandos[0]);
 
 static int texto_vazio(const char *texto) {
-    if (texto == NULL) return 1;
-    while (*texto != '\0') {
-        if (*texto != ' ' && *texto != '\t' && *texto != '\n' && *texto != '\r')
-            return 0;
-        texto++;
-    }
-    return 1;
+    return texto == NULL || texto[strspn(texto, " \t\n\r")] == '\0';
 }
 
 int comando_ajuda(const char *args) {
-    size_t i;
-    size_t tamanho = 0;
-
     if (texto_vazio(args)) {
         puts("Comandos disponiveis:");
-        for (i = 0; i < quantidade_comandos; i++)
+        for (size_t i = 0; i < quantidade_comandos; i++)
             printf("  %-12s %s\n", comandos[i].nome, comandos[i].descricao);
         puts("Use 'ajuda <comando>' para ver a sintaxe e exemplos.");
         return 0;
     }
 
-    while (*args == ' ' || *args == '\t')
-        args++;
+    args += strspn(args, " \t");
+    size_t tamanho = strcspn(args, " \t");
 
-    while (args[tamanho] != '\0' && args[tamanho] != ' ' && args[tamanho] != '\t')
-        tamanho++;
-
-    for (i = 0; i < quantidade_comandos; i++) {
+    for (size_t i = 0; i < quantidade_comandos; i++) {
         if (strlen(comandos[i].nome) == tamanho &&
             strncmp(args, comandos[i].nome, tamanho) == 0) {
             printf("%s\nSintaxe:\n%s\nExemplo(s):\n%s\n",
@@ -96,11 +96,17 @@ int comando_ajuda(const char *args) {
 }
 
 int comando_ec(const char *args) {
-    if (texto_vazio(args)) {
+    if (texto_vazio(args) || strcmp(args, "\"\"") == 0) {
         puts("Erro: falta informar o texto.");
         return 1;
     }
 
-    puts(args);
+    size_t tamanho = strlen(args);
+
+    if (args[0] == '"' && tamanho >= 2 && args[tamanho - 1] == '"')
+        printf("%.*s\n", (int)(tamanho - 2), args + 1);
+    else
+        puts(args);
+
     return 0;
 }

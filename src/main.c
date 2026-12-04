@@ -4,6 +4,7 @@
 #include "comandos.h"
 #include "arquivos.h"
 #include "cesar.h"
+#include "chacha20.h"
 
 int main(void)
 {
@@ -17,7 +18,6 @@ int main(void)
         if (fgets(entrada, sizeof(entrada), stdin) == NULL)
             break;
 
-        /* Descarta entradas maiores que o buffer. */
         if (strchr(entrada, '\n') == NULL)
         {
             int caractere = getchar();
@@ -86,6 +86,10 @@ int main(void)
         else if (strcmp(nome, "cesar") == 0)
         {
             comando_cesar(args);
+        }
+        else if (strcmp(nome, "chacha20") == 0)
+        {
+            comando_chacha20(args);
         }
         else
         {

@@ -12,7 +12,7 @@
 *.map
 *.exp
 
-# Precompiled Headers
+# Precompiled headers
 *.gch
 *.pch
 
@@ -22,7 +22,7 @@
 *.la
 *.lo
 
-# Shared objects (inc. Windows DLLs)
+# Shared objects
 *.dll
 *.so
 *.so.*
@@ -35,14 +35,18 @@
 *.i*86
 *.x86_64
 *.hex
+/terminal
+/terminal_san
+/teste_chacha20
 
 # Debug files
 *.dSYM/
 *.su
 *.idb
 *.pdb
+*.dwo
 
-# Kernel Module Compile Results
+# Kernel module compilation
 *.mod*
 *.cmd
 .tmp_versions/
@@ -51,5 +55,19 @@ Module.symvers
 Mkfile.old
 dkms.conf
 
-# debug information files
-*.dwo
+# IDE configuration
+.vscode/
+
+# Application data
+usuarios.txt
+/dados/
+*.cifrado
+*.decifrado
+/teste_chacha*.txt
+
+# Sensitive information
+.env
+.env.*
+!.env.example
+*.pem
+*.key

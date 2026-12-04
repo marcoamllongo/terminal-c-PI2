@@ -27,8 +27,27 @@ static const Comando comandos[] = {
      "cesar decifrar -t <texto> <deslocamento>\n"
      "cesar decifrar -f <arquivo> <deslocamento>",
      "cesar cifrar -t ABC 3  -> DEF\n"
-     "cesar decifrar -t DEF 3  -> ABC"}
-    /* A2: registrar, login, logout, quem-sou e a segunda cifra */
+     "cesar decifrar -t DEF 3  -> ABC"},
+    {"chacha20", "Cifra ou decifra texto ou arquivo com a cifra ChaCha20.",
+     "chacha20 cifrar -t <chave_hex> <nonce_hex> <texto>\n"
+     "chacha20 cifrar -f <chave_hex> <nonce_hex> <arquivo>\n"
+     "chacha20 decifrar -t <chave_hex> <nonce_hex> <hexadecimal>\n"
+     "chacha20 decifrar -f <chave_hex> <nonce_hex> <arquivo>\n"
+     "Chave: 64 caracteres hexadecimais. Nonce: 24 caracteres hexadecimais.\n"
+     "Com -f, a saida e gravada em <arquivo>.cifrado ou <arquivo>.decifrado.",
+     "chacha20 cifrar -t 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef 0123456789abcdef01234567 ola\n"
+     "chacha20 decifrar -t 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef 0123456789abcdef01234567 7bd71f"},
+    {"registrar", "Cadastra um novo usuario.",
+     "registrar <usuario> <senha>\n"
+     "Usuario: 3 a 30 caracteres (letras, numeros ou _).\n"
+     "Senha: 4 a 64 caracteres, sem espacos ou ponto e virgula.",
+     "registrar demo teste123"},
+    {"login", "Autentica um usuario e inicia uma sessao.",
+     "login <usuario> <senha>", "login demo teste123"},
+    {"logout", "Encerra a sessao do usuario autenticado.",
+     "logout", "logout"},
+    {"quem-sou", "Mostra o usuario autenticado na sessao atual.",
+     "quem-sou", "quem-sou"}
 };
 
 static const size_t quantidade_comandos = sizeof(comandos) / sizeof(comandos[0]);
@@ -55,10 +74,9 @@ int comando_ajuda(const char *args) {
         return 0;
     }
 
-    while (*args == ' ' || *args == '\t')   /* pula espacos do inicio */
+    while (*args == ' ' || *args == '\t')
         args++;
 
-    /* mede a primeira palavra (ignora o que vier depois dela) */
     while (args[tamanho] != '\0' && args[tamanho] != ' ' && args[tamanho] != '\t')
         tamanho++;
 

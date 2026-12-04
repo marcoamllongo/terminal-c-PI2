@@ -1,5 +1,3 @@
-
-
 #include <stdio.h>
 #include <string.h>
 
@@ -9,14 +7,30 @@
 
 int main(void)
 {
-    char entrada[256];
+    char entrada[1024];
 
     while (1)
     {
         printf("terminal> ");
+        fflush(stdout);
 
         if (fgets(entrada, sizeof(entrada), stdin) == NULL)
             break;
+
+        /* Descarta entradas maiores que o buffer. */
+        if (strchr(entrada, '\n') == NULL)
+        {
+            int caractere = getchar();
+
+            if (caractere != '\n' && caractere != EOF)
+            {
+                while (caractere != '\n' && caractere != EOF)
+                    caractere = getchar();
+
+                printf("Erro: comando muito longo.\n");
+                continue;
+            }
+        }
 
         entrada[strcspn(entrada, "\n")] = '\0';
 
@@ -44,6 +58,12 @@ int main(void)
 
         if (strcmp(nome, "sair") == 0)
         {
+            if (*args != '\0')
+            {
+                printf("Erro: 'sair' nao aceita argumentos.\n");
+                continue;
+            }
+
             printf("Encerrando terminal...\n");
             break;
         }

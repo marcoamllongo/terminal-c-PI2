@@ -36,8 +36,18 @@ static const Comando comandos[] = {
      "Chave: 64 caracteres hexadecimais. Nonce: 24 caracteres hexadecimais.\n"
      "Com -f, a saida e gravada em <arquivo>.cifrado ou <arquivo>.decifrado.",
      "chacha20 cifrar -t 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef 0123456789abcdef01234567 ola\n"
-     "chacha20 decifrar -t 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef 0123456789abcdef01234567 7bd71f"}
-    /* A2: registrar, login, logout e quem-sou (aguardando a sintaxe confirmada) */
+     "chacha20 decifrar -t 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef 0123456789abcdef01234567 7bd71f"},
+    {"registrar", "Cadastra um novo usuario.",
+     "registrar <usuario> <senha>\n"
+     "Usuario: 3 a 30 caracteres (letras, numeros ou _).\n"
+     "Senha: 4 a 64 caracteres, sem espacos ou ponto e virgula.",
+     "registrar demo teste123"},
+    {"login", "Autentica um usuario e inicia uma sessao.",
+     "login <usuario> <senha>", "login demo teste123"},
+    {"logout", "Encerra a sessao do usuario autenticado.",
+     "logout", "logout"},
+    {"quem-sou", "Mostra o usuario autenticado na sessao atual.",
+     "quem-sou", "quem-sou"}
 };
 
 static const size_t quantidade_comandos = sizeof(comandos) / sizeof(comandos[0]);
@@ -64,10 +74,9 @@ int comando_ajuda(const char *args) {
         return 0;
     }
 
-    while (*args == ' ' || *args == '\t')   /* pula espacos do inicio */
+    while (*args == ' ' || *args == '\t')
         args++;
 
-    /* mede a primeira palavra (ignora o que vier depois dela) */
     while (args[tamanho] != '\0' && args[tamanho] != ' ' && args[tamanho] != '\t')
         tamanho++;
 

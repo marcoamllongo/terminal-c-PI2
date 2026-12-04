@@ -3,17 +3,42 @@
 
 int nome_arquivo_valido(const char *nome)
 {
-    if (nome == NULL || nome[0] == '\0') {
+    char normalizado[100];
+    size_t tamanho, parte, i;
+
+    if (nome == NULL)
         return 0;
+
+    tamanho = strlen(nome);
+
+    if (tamanho == 0 || tamanho >= sizeof(normalizado) ||
+        nome[0] == '.' || nome[tamanho - 1] == '.' ||
+        strspn(nome, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") != tamanho)
+        return 0;
+
+    for (i = 0; i < tamanho; i++) {
+        normalizado[i] = nome[i];
+
+        if (normalizado[i] >= 'a' && normalizado[i] <= 'z')
+            normalizado[i] -= 'a' - 'A';
     }
 
-    if (strcmp(nome, ".") == 0 || strcmp(nome, "..") == 0) {
-        return 0;
-    }
+    normalizado[tamanho] = '\0';
 
-    if (strchr(nome, '/') != NULL || strchr(nome, '\\') != NULL) {
+    if (strcmp(normalizado, "USUARIOS.TXT") == 0)
         return 0;
-    }
+
+    parte = strcspn(normalizado, ".");
+    normalizado[parte] = '\0';
+
+    if (strcmp(normalizado, "CON") == 0 ||
+        strcmp(normalizado, "PRN") == 0 ||
+        strcmp(normalizado, "AUX") == 0 ||
+        strcmp(normalizado, "NUL") == 0 ||
+        (parte == 4 && normalizado[3] >= '0' && normalizado[3] <= '9' &&
+         (strncmp(normalizado, "COM", 3) == 0 ||
+          strncmp(normalizado, "LPT", 3) == 0)))
+        return 0;
 
     return 1;
 }

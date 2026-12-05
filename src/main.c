@@ -6,61 +6,74 @@
 #include "cesar.h"
 #include "chacha20.h"
 #include "autenticacao.h"
+#include "validacoes.h"
+
+#define LIMITE_ENTRADA 1023
+
+typedef struct {
+    const char *nome;
+    int (*executar)(const char *args);
+} Comando;
+
+static const Comando comandos[] = {
+    {"ajuda", comando_ajuda},
+    {"ec", comando_ec},
+    {"criar", comando_criar},
+    {"cat", comando_cat},
+    {"cesar", comando_cesar},
+    {"chacha20", comando_chacha20},
+    {"registrar", comando_registrar},
+    {"login", comando_login},
+    {"logout", comando_logout},
+    {"quem-sou", comando_quem_sou}
+};
+
+static void despachar_comando(const char *nome, const char *args)
+{
+    for (size_t i = 0; i < sizeof(comandos) / sizeof(comandos[0]); i++) {
+        if (strcmp(nome, comandos[i].nome) == 0) {
+            comandos[i].executar(args);
+            return;
+        }
+    }
+
+    printf("Erro: comando desconhecido.\n");
+}
 
 int main(void)
 {
-    char entrada[1024];
+    char entrada[LIMITE_ENTRADA + 2];
 
-    while (1)
-    {
+    while (1) {
         printf("terminal> ");
         fflush(stdout);
 
-        if (fgets(entrada, sizeof(entrada), stdin) == NULL)
+        int leitura = ler_linha_limitada(entrada, LIMITE_ENTRADA);
+
+        if (leitura == 0)
             break;
 
-        if (strchr(entrada, '\n') == NULL)
-        {
-            int caractere = getchar();
-
-            if (caractere != '\n' && caractere != EOF)
-            {
-                while (caractere != '\n' && caractere != EOF)
-                    caractere = getchar();
-
-                printf("Erro: comando muito longo.\n");
-                continue;
-            }
+        if (leitura < 0) {
+            printf(leitura == -1 ? "Erro: comando muito longo.\n" :
+                                   "Erro: caractere nulo na entrada.\n");
+            continue;
         }
 
-        entrada[strcspn(entrada, "\n")] = '\0';
-
-        char *nome = entrada;
-
-        while (*nome == ' ' || *nome == '\t')
-            nome++;
+        char *nome = entrada + strspn(entrada, " \t");
 
         if (*nome == '\0')
             continue;
 
-        char *args = nome;
+        char *args = nome + strcspn(nome, " \t");
 
-        while (*args != '\0' && *args != ' ' && *args != '\t')
-            args++;
-
-        if (*args != '\0')
-        {
+        if (*args != '\0') {
             *args = '\0';
             args++;
-
-            while (*args == ' ' || *args == '\t')
-                args++;
+            args += strspn(args, " \t");
         }
 
-        if (strcmp(nome, "sair") == 0)
-        {
-            if (*args != '\0')
-            {
+        if (strcmp(nome, "sair") == 0) {
+            if (*args != '\0') {
                 printf("Erro: 'sair' nao aceita argumentos.\n");
                 continue;
             }
@@ -68,50 +81,8 @@ int main(void)
             printf("Encerrando terminal...\n");
             break;
         }
-        else if (strcmp(nome, "ajuda") == 0)
-        {
-            comando_ajuda(args);
-        }
-        else if (strcmp(nome, "ec") == 0)
-        {
-            comando_ec(args);
-        }
-        else if (strcmp(nome, "criar") == 0)
-        {
-            comando_criar(args);
-        }
-        else if (strcmp(nome, "cat") == 0)
-        {
-            comando_cat(args);
-        }
-        else if (strcmp(nome, "cesar") == 0)
-        {
-            comando_cesar(args);
-        }
-        else if (strcmp(nome, "chacha20") == 0)
-        {
-            comando_chacha20(args);
-        }
-        else if (strcmp(nome, "registrar") == 0)
-        {
-            comando_registrar(args);
-        }
-        else if (strcmp(nome, "login") == 0)
-        {
-            comando_login(args);
-        }
-        else if (strcmp(nome, "logout") == 0)
-        {
-            comando_logout(args);
-        }
-        else if (strcmp(nome, "quem-sou") == 0)
-        {
-            comando_quem_sou(args);
-        }
-        else
-        {
-            printf("Erro: comando desconhecido.\n");
-        }
+
+        despachar_comando(nome, args);
     }
 
     return 0;

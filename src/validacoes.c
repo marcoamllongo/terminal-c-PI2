@@ -47,27 +47,21 @@ int nome_arquivo_valido(const char *nome)
 int deslocamento_valido(const char *texto, int *valor)
 {
     int numero = 0;
-    int i;
 
-    if (texto == NULL || texto[0] == '\0') {
+    if (texto == NULL || texto[0] == '\0')
         return 0;
-    }
 
-    for (i = 0; texto[i] != '\0'; i++) {
-        if (texto[i] < '0' || texto[i] > '9') {
+    for (size_t i = 0; texto[i] != '\0'; i++) {
+        if (texto[i] < '0' || texto[i] > '9')
             return 0;
-        }
 
         numero = numero * 10 + (texto[i] - '0');
-
-        if (numero > 25) {
+        if (numero > 25)
             return 0;
-        }
     }
 
-    if (valor != NULL) {
+    if (valor != NULL)
         *valor = numero;
-    }
 
     return 1;
 }
@@ -99,7 +93,6 @@ int hash_usuario_valido(const char *hash)
            strspn(hash, "0123456789abcdef") == 16;
 }
 
-
 int ler_linha_limitada(char entrada[], size_t limite)
 {
     size_t tamanho = 0;
@@ -129,4 +122,84 @@ int ler_linha_limitada(char entrada[], size_t limite)
 
     entrada[tamanho] = '\0';
     return 1;
+}
+
+int ler_palavra(const char **cursor, char palavra[], size_t capacidade)
+{
+    if (!cursor || !*cursor || !palavra || !capacidade)
+        return 0;
+
+    const char *inicio = *cursor + strspn(*cursor, " \t");
+    size_t tamanho = strcspn(inicio, " \t");
+
+    if (!tamanho || tamanho >= capacidade)
+        return 0;
+
+    memcpy(palavra, inicio, tamanho);
+    palavra[tamanho] = '\0';
+    *cursor = inicio + tamanho;
+    return 1;
+}
+
+int ler_acao_modo(const char **cursor, int *decifrar, int *arquivo)
+{
+    char acao[9], modo[3];
+
+    if (!decifrar || !arquivo ||
+        !ler_palavra(cursor, acao, sizeof(acao)) ||
+        !ler_palavra(cursor, modo, sizeof(modo)))
+        return 0;
+
+    if ((strcmp(acao, "cifrar") && strcmp(acao, "decifrar")) ||
+        (strcmp(modo, "-t") && strcmp(modo, "-f")))
+        return 0;
+
+    *decifrar = strcmp(acao, "decifrar") == 0;
+    *arquivo = strcmp(modo, "-f") == 0;
+    return 1;
+}
+
+char *aparar_texto(char *texto)
+{
+    if (!texto)
+        return NULL;
+
+    texto += strspn(texto, " \t");
+    size_t tamanho = strlen(texto);
+
+    while (tamanho && (texto[tamanho - 1] == ' ' || texto[tamanho - 1] == '\t'))
+        texto[--tamanho] = '\0';
+
+    return texto;
+}
+
+char *normalizar_texto(char *texto)
+{
+    texto = aparar_texto(texto);
+    if (!texto)
+        return NULL;
+
+    size_t tamanho = strlen(texto);
+
+    if (tamanho && (texto[0] == '"' || texto[tamanho - 1] == '"')) {
+        if (tamanho < 2 || texto[0] != '"' || texto[tamanho - 1] != '"')
+            return NULL;
+
+        texto[tamanho - 1] = '\0';
+        return texto + 1;
+    }
+
+    return texto;
+}
+
+int nome_saida_cifra(const char *nome, int decifrar, char *saida, size_t capacidade)
+{
+    if (!saida || !capacidade || !nome_arquivo_valido(nome) ||
+        !tamanho_nome_cifra_valido(nome, decifrar))
+        return 0;
+
+    int n = snprintf(saida, capacidade, "%s%s", nome,
+                     decifrar ? ".decifrado" : ".cifrado");
+
+    return n >= 0 && (size_t)n < capacidade && nome_arquivo_valido(saida);
 }

@@ -3,6 +3,7 @@
 #include <time.h>
 #include "autenticacao.h"
 #include "arquivos.h"
+#include "validacoes.h"
 
 #ifdef _WIN32
 #include <conio.h>
@@ -34,23 +35,13 @@ static void apagar_memoria(void *dados, size_t tamanho)
 
 static int ler_usuario(const char *args, char usuario[])
 {
-    const char *separadores = " \t\r\n\v\f";
-
-    if (args == NULL)
-        args = "";
-
-    args += strspn(args, separadores);
-    size_t tamanho = strcspn(args, separadores);
-
-    if (tamanho < 3 || tamanho >= TAM_USUARIO ||
-        strspn(args, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != tamanho ||
-        args[tamanho + strspn(args + tamanho, separadores)] != '\0') {
-        printf("Erro: informe somente o usuario (3 a 30 letras, numeros ou _).\n");
+    if (!ler_palavra(&args, usuario, TAM_USUARIO) ||
+        !usuario_valido(usuario) ||
+        args[strspn(args, " \t")] != '\0') {
+        puts("Erro: informe somente o usuario (3 a 30 letras, numeros ou _).");
         return 0;
     }
 
-    memcpy(usuario, args, tamanho);
-    usuario[tamanho] = '\0';
     return 1;
 }
 

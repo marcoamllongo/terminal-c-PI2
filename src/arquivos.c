@@ -11,7 +11,7 @@
 #include <sys/stat.h>
 #endif
 
-#define TAM_NOME 100
+#define TAM_NOME (LIMITE_NOME_ARQUIVO + 1)
 #define TAM_USUARIO 31
 #define TAM_SENHA 17
 #define TAM_LINHA (TAM_USUARIO + TAM_SENHA + 2)
@@ -43,25 +43,11 @@ FILE *abrir_arquivo_exclusivo(const char *nome, int binario)
 
 static int ler_nome_arquivo(const char **args, char nome[])
 {
-    const char *inicio;
-    size_t tamanho;
-
-    if (args == NULL || *args == NULL)
+    if (!ler_palavra(args, nome, TAM_NOME) || !nome_arquivo_valido(nome))
         return 0;
 
-    inicio = *args + strspn(*args, " \t");
-    tamanho = strcspn(inicio, " \t");
-
-    if (tamanho == 0 || tamanho >= TAM_NOME)
-        return 0;
-
-    memcpy(nome, inicio, tamanho);
-    nome[tamanho] = '\0';
-
-    *args = inicio + tamanho;
     *args += strspn(*args, " \t");
-
-    return nome_arquivo_valido(nome);
+    return 1;
 }
 
 int comando_criar(const char *args)
@@ -155,24 +141,6 @@ int comando_cat(const char *args)
     return putchar('\n') == EOF ? 1 : 0;
 }
 
-static int usuario_registro_valido(const char *usuario)
-{
-    if (usuario == NULL)
-        return 0;
-
-    size_t tamanho = strlen(usuario);
-    return tamanho >= 3 && tamanho < TAM_USUARIO &&
-           strspn(usuario, "abcdefghijklmnopqrstuvwxyz"
-                           "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-                           "0123456789_") == tamanho;
-}
-
-static int hash_registro_valido(const char *hash)
-{
-    return hash != NULL && strlen(hash) == TAM_SENHA - 1 &&
-           strspn(hash, "0123456789abcdef") == TAM_SENHA - 1;
-}
-
 static int validar_registro(char linha[], char **senha)
 {
     char *fim = strchr(linha, '\n');
@@ -188,7 +156,7 @@ static int validar_registro(char linha[], char **senha)
     *separador = '\0';
     *senha = separador + 1;
 
-    return usuario_registro_valido(linha) && hash_registro_valido(*senha);
+    return usuario_valido(linha) && hash_usuario_valido(*senha);
 }
 
 int buscar_usuario(const char *usuario,
@@ -197,7 +165,7 @@ int buscar_usuario(const char *usuario,
     char linha[TAM_LINHA];
     int encontrado = 0, falha = 0;
 
-    if (!usuario_registro_valido(usuario) ||
+    if (!usuario_valido(usuario) ||
         senha_armazenada == NULL || tamanho == 0)
         return 2;
 
@@ -245,8 +213,8 @@ int salvar_usuario(const char *usuario,
     char senha_existente[TAM_SENHA];
     int resultado;
 
-    if (!usuario_registro_valido(usuario) ||
-        !hash_registro_valido(senha_transformada)) {
+    if (!usuario_valido(usuario) ||
+        !hash_usuario_valido(senha_transformada)) {
         printf("Dados invalidos!\n");
         return 1;
     }

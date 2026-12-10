@@ -8,36 +8,40 @@
 #include "autenticacao.h"
 #include "validacoes.h"
 
-#define LIMITE_ENTRADA 1023
-
 typedef struct {
     const char *nome;
     int (*executar)(const char *args);
+    int requer_sessao;
 } Comando;
 
 static const Comando comandos[] = {
-    {"ajuda", comando_ajuda},
-    {"ec", comando_ec},
-    {"criar", comando_criar},
-    {"cat", comando_cat},
-    {"cesar", comando_cesar},
-    {"chacha20", comando_chacha20},
-    {"registrar", comando_registrar},
-    {"login", comando_login},
-    {"logout", comando_logout},
-    {"quem-sou", comando_quem_sou}
+    {"ajuda", comando_ajuda, 0},
+    {"ec", comando_ec, 1},
+    {"criar", comando_criar, 1},
+    {"cat", comando_cat, 1},
+    {"cesar", comando_cesar, 1},
+    {"chacha20", comando_chacha20, 1},
+    {"registrar", comando_registrar, 0},
+    {"login", comando_login, 0},
+    {"logout", comando_logout, 0},
+    {"quem-sou", comando_quem_sou, 0}
 };
 
 static void despachar_comando(const char *nome, const char *args)
 {
     for (size_t i = 0; i < sizeof(comandos) / sizeof(comandos[0]); i++) {
         if (strcmp(nome, comandos[i].nome) == 0) {
+            if (comandos[i].requer_sessao && !usuario_esta_logado()) {
+                puts("Erro: sessao autenticada necessaria. Use login.");
+                return;
+            }
+
             comandos[i].executar(args);
             return;
         }
     }
 
-    printf("Erro: comando desconhecido.\n");
+    puts("Erro: comando desconhecido.");
 }
 
 int main(void)
@@ -54,8 +58,8 @@ int main(void)
             break;
 
         if (leitura < 0) {
-            printf(leitura == -1 ? "Erro: comando muito longo.\n" :
-                                   "Erro: caractere nulo na entrada.\n");
+            puts(leitura == -1 ? "Erro: comando muito longo." :
+                                 "Erro: caractere nulo na entrada.");
             continue;
         }
 
@@ -74,11 +78,11 @@ int main(void)
 
         if (strcmp(nome, "sair") == 0) {
             if (*args != '\0') {
-                printf("Erro: 'sair' nao aceita argumentos.\n");
+                puts("Erro: 'sair' nao aceita argumentos.");
                 continue;
             }
 
-            printf("Encerrando terminal...\n");
+            puts("Encerrando terminal...");
             break;
         }
 

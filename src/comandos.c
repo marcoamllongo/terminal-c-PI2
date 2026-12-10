@@ -1,4 +1,5 @@
 #include "comandos.h"
+#include "validacoes.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -64,25 +65,32 @@ static const Comando comandos[] = {
 
 static const size_t quantidade_comandos = sizeof(comandos) / sizeof(comandos[0]);
 
-static int texto_vazio(const char *texto) {
+static int texto_vazio(const char *texto)
+{
     return texto == NULL || texto[strspn(texto, " \t\n\r")] == '\0';
 }
 
-int comando_ajuda(const char *args) {
+int comando_ajuda(const char *args)
+{
     if (texto_vazio(args)) {
         puts("Comandos disponiveis:");
         for (size_t i = 0; i < quantidade_comandos; i++)
             printf("  %-12s %s\n", comandos[i].nome, comandos[i].descricao);
         puts("Use 'ajuda <comando>' para ver a sintaxe e exemplos.");
+        puts("Login necessario: ec, criar, cat, cesar e chacha20.");
         return 0;
     }
 
-    args += strspn(args, " \t");
-    size_t tamanho = strcspn(args, " \t");
+    char nome[16];
+
+    if (!ler_palavra(&args, nome, sizeof(nome)) ||
+        args[strspn(args, " \t")] != '\0') {
+        puts("Erro: informe somente um comando.");
+        return 1;
+    }
 
     for (size_t i = 0; i < quantidade_comandos; i++) {
-        if (strlen(comandos[i].nome) == tamanho &&
-            strncmp(args, comandos[i].nome, tamanho) == 0) {
+        if (strcmp(nome, comandos[i].nome) == 0) {
             printf("%s\nSintaxe:\n%s\nExemplo(s):\n%s\n",
                    comandos[i].descricao,
                    comandos[i].sintaxe,
@@ -95,7 +103,8 @@ int comando_ajuda(const char *args) {
     return 1;
 }
 
-int comando_ec(const char *args) {
+int comando_ec(const char *args)
+{
     if (texto_vazio(args) || strcmp(args, "\"\"") == 0) {
         puts("Erro: falta informar o texto.");
         return 1;
